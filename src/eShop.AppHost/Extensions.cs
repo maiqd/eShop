@@ -1,4 +1,4 @@
-﻿using Aspire.Hosting.Eventing;
+using Aspire.Hosting.Eventing;
 using Aspire.Hosting.Lifecycle;
 using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
@@ -158,10 +158,25 @@ internal static class Extensions
         return builder;
     }
 
+    public static IDistributedApplicationBuilder AddOllamaExternal(this IDistributedApplicationBuilder builder, IResourceBuilder<ProjectResource> catalogApi, IResourceBuilder<ProjectResource> webApp)
+    {
+        var ollama = builder.AddOllama("ollama", 11434);
+        var embeddings = ollama.AddModel("embedding", "all-minilm");
+        var chat = ollama.AddModel("chat", "llama3.2");
+
+        catalogApi.WithReference(embeddings)
+            .WithEnvironment("OllamaEnabled", "true")
+            .WaitFor(embeddings);
+        webApp.WithReference(chat)
+            .WithEnvironment("OllamaEnabled", "true")
+            .WaitFor(chat);
+
+        return builder;
+    }
     /// <summary>
     /// Configures eShop projects to use Ollama for text embedding and chat.
     /// </summary>
-    public static IDistributedApplicationBuilder AddOllama(this IDistributedApplicationBuilder builder,
+    public static IDistributedApplicationBuilder AddOllamaContainer(this IDistributedApplicationBuilder builder,
         IResourceBuilder<ProjectResource> catalogApi,
         IResourceBuilder<ProjectResource> webApp)
     {
@@ -170,7 +185,7 @@ internal static class Extensions
             .WithGPUSupport()
             .WithOpenWebUI();
         var embeddings = ollama.AddModel("embedding", "all-minilm");
-        var chat = ollama.AddModel("chat", "llama3.1");
+        var chat = ollama.AddModel("chat", "llama3.2");
 
         catalogApi.WithReference(embeddings)
             .WithEnvironment("OllamaEnabled", "true")
